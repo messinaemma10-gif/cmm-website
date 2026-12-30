@@ -3,12 +3,16 @@ import Image from "next/image";
 import ScrollReveal from "@/components/ScrollReveal";
 import Marquee from "@/components/Marquee";
 import StripeDivider from "@/components/StripeDivider";
+import ServiceLinks from "@/components/ServiceLinks";
+import StarRating from "@/components/StarRating";
+import { REVIEW_SUMMARY } from "@/lib/reviews";
 import { SERVICES } from "@/lib/services";
+import { PHONE_E164 } from "@/lib/site";
 
 const TRUST_POINTS = [
   { label: "Family-Owned & Operated", detail: "Two generations of building and hosting." },
   { label: "15+ Years in Northeast Ohio", detail: "CMM's crew has worked this trade for over a decade and a half." },
-  { label: "Real Availability, Real-Time", detail: "Request a consultation straight off our real schedule." },
+  { label: "Easy Online Requests", detail: "Request a time, and we'll confirm." },
   { label: "Hudson, OH Based", detail: "Serving Hudson and the greater Akron area." },
 ];
 
@@ -21,12 +25,25 @@ export default function Home() {
             <p className="font-mono text-xs font-semibold uppercase tracking-widest text-wine">
               Family Owned in Hudson, Ohio
             </p>
-            <h1 className="mt-3 font-display text-5xl leading-[0.95] tracking-wide text-black md:text-6xl">
-              THOUGHTFULLY BUILT.
-              <br />
-              DEEPLY LIVED.
+            <h1 className="mt-3 font-display text-4xl leading-tight tracking-wide text-black md:text-5xl">
+              BATHROOM &amp; HOME REMODELING IN HUDSON, OHIO
             </h1>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-black/75">
+            <p className="mt-3 font-display text-2xl tracking-wide text-wine">
+              THOUGHTFULLY BUILT. DEEPLY LIVED.
+            </p>
+            <a
+              href={REVIEW_SUMMARY.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex flex-wrap items-center gap-x-3 border-2 border-black bg-white px-4 py-2 transition hover:shadow-[3px_3px_0_#4a2934]"
+            >
+              <StarRating rating={REVIEW_SUMMARY.average} className="text-lg" />
+              <span className="text-sm font-semibold text-black">
+                {REVIEW_SUMMARY.average.toFixed(1)} from {REVIEW_SUMMARY.count} reviews on{" "}
+                {REVIEW_SUMMARY.source} ↗
+              </span>
+            </a>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-black/75">
               CMM Contracting Solutions brings together two family trades:
               construction and hospitality. Every space we build is made
               with the same care, meant to be lived in fully, not just
@@ -46,11 +63,22 @@ export default function Home() {
                 See Our Work
               </Link>
             </div>
+            <p className="mt-5 text-sm text-black/75">
+              Rather talk?{" "}
+              <a href={`tel:${PHONE_E164}`} className="font-semibold text-wine underline">
+                Call
+              </a>{" "}
+              or{" "}
+              <a href={`sms:${PHONE_E164}`} className="font-semibold text-wine underline">
+                text Conner
+              </a>
+              .
+            </p>
           </div>
           <div className="relative aspect-[4/3] overflow-hidden border-2 border-black">
             <Image
-              src="/images/home/hero-mancave-bw.jpg"
-              alt="A custom basement bar built by CMM Contracting Solutions"
+              src="/images/portfolio/twinsburg-master-guest-bath-remodel/after-1.jpg"
+              alt="Bathroom remodel with gray tile tub surround in Twinsburg, Ohio"
               fill
               priority
               sizes="(min-width: 768px) 50vw, 100vw"
@@ -118,6 +146,9 @@ export default function Home() {
           </p>
           <h2 className="mt-3 font-display text-4xl tracking-wide text-black">SERVICES</h2>
         </ScrollReveal>
+        <div className="mt-8">
+          <ServiceLinks />
+        </div>
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICES.map((service, i) => (
             <ScrollReveal key={service.title} delay={i * 0.08}>
@@ -152,8 +183,8 @@ export default function Home() {
               REQUEST A QUOTE
             </h2>
             <p className="mx-auto mt-4 max-w-md text-white/70">
-              Tell us about your project and pick a time that works. It syncs
-              straight to our real schedule.
+              Tell us about your project and request a time that works for
+              you. We&apos;ll confirm it with you.
             </p>
             <Link
               href="/book"

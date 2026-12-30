@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { PROJECT_TYPES } from "@/lib/projectTypes";
+import { CONTACT_EMAIL, PHONE_DISPLAY, TIME_ZONE } from "@/lib/site";
 
 export type BookingRequest = {
   projectType: string;
@@ -14,10 +15,26 @@ export type BookingRequest = {
   slotEnd: string;
 };
 
-const NOTIFY_EMAIL = "cmamula@icloud.com";
+// Where new requests are sent. Set BOOKING_NOTIFY_EMAIL in the hosting settings
+// to use a different inbox, or several separated by commas.
+const NOTIFY_EMAILS = (process.env.BOOKING_NOTIFY_EMAIL || CONTACT_EMAIL)
+  .split(",")
+  .map((email) => email.trim())
+  .filter(Boolean);
+
+// Never tell a visitor "request sent" when nobody was notified.
+function notSent() {
+  return NextResponse.json(
+    {
+      error: `We couldn't send your request. Please call or text ${PHONE_DISPLAY} and we'll get you scheduled.`,
+    },
+    { status: 502 }
+  );
+}
 
 function formatSlot(iso: string) {
   return new Date(iso).toLocaleString("en-US", {
+    timeZone: TIME_ZONE,
     weekday: "long",
     month: "short",
     day: "numeric",
@@ -36,6 +53,7 @@ export async function POST(request: NextRequest) {
     "projectType",
     "description",
     "address",
+    "budget",
     "name",
     "email",
     "phone",
@@ -69,9 +87,10 @@ export async function POST(request: NextRequest) {
   if (resendApiKey) {
     try {
       const resend = new Resend(resendApiKey);
-      await resend.emails.send({
+      // Resend reports most failures in `error` instead of throwing.
+      const { error } = await resend.emails.send({
         from: "CMM Website <bookings@cmmcontractingsolutions.com>",
-        to: NOTIFY_EMAIL,
+        to: NOTIFY_EMAILS,
         replyTo: body.email,
         subject: `New consultation request from ${body.name} (${projectLabel})`,
         text: [
@@ -83,18 +102,24 @@ export async function POST(request: NextRequest) {
           `Project type: ${projectLabel}`,
           `Description: ${body.description}`,
           `Address: ${body.address}`,
-          `Budget: ${body.budget ?? "Not provided"}`,
+          `Budget: ${body.budget}`,
           `Requested time: ${formatSlot(body.slotStart!)}`,
         ].join("\n"),
       });
+      if (error) {
+        console.error("Resend rejected the booking notification:", error);
+        return notSent();
+      }
     } catch (error) {
       console.error("Failed to send booking notification email:", error);
+      return notSent();
     }
   } else {
     console.warn(
       "RESEND_API_KEY not set — skipping email, logging booking instead:",
       body
     );
+    if (process.env.NODE_ENV === "production") return notSent();
   }
 
   return NextResponse.json({ ok: true, status: "pending" });

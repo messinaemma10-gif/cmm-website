@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import ScrollReveal from "@/components/ScrollReveal";
+import ServiceLinks from "@/components/ServiceLinks";
 import { SERVICES } from "@/lib/services";
 
 export const metadata: Metadata = {
   title: "Services We Offer | CMM Contracting Solutions",
   description:
-    "Design, remodels, repairs, and renovations from CMM Contracting Solutions in Hudson, Ohio.",
+    "Bathroom and kitchen remodeling, tile and flooring, basement finishing, design, and repairs from CMM Contracting Solutions in Hudson, Ohio.",
 };
 
 export default function ServicesPage() {
@@ -27,6 +28,13 @@ export default function ServicesPage() {
             </p>
           </ScrollReveal>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 pt-20">
+        <h2 className="mb-8 font-display text-3xl tracking-wide text-black">
+          WHAT ARE YOU WORKING ON?
+        </h2>
+        <ServiceLinks />
       </section>
 
       <section className="mx-auto max-w-4xl px-6 py-20">

@@ -4,7 +4,7 @@ import BookingForm from "@/components/booking/BookingForm";
 export const metadata: Metadata = {
   title: "Book a Consultation | CMM Contracting Solutions",
   description:
-    "Request a free consultation with CMM Contracting Solutions, synced to real availability in Hudson, Ohio and the Akron area.",
+    "Request a free consultation with CMM Contracting Solutions in Hudson, Ohio and the Akron area. Pick a time and we'll confirm.",
 };
 
 export default function BookPage() {

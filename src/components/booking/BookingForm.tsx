@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BUDGET_RANGES, PROJECT_TYPES } from "@/lib/projectTypes";
+import { PROJECT_TYPES } from "@/lib/projectTypes";
+import { TIME_ZONE } from "@/lib/site";
 import type { AvailableSlot } from "@/app/api/availability/route";
 
 type Step = "project" | "time" | "contact" | "done";
@@ -11,12 +12,14 @@ const STEP_ORDER: Step[] = ["project", "time", "contact", "done"];
 function formatSlot(iso: string) {
   const date = new Date(iso);
   return {
-    day: date.toLocaleDateString(undefined, {
+    day: date.toLocaleDateString("en-US", {
+      timeZone: TIME_ZONE,
       weekday: "long",
       month: "short",
       day: "numeric",
     }),
-    time: date.toLocaleTimeString(undefined, {
+    time: date.toLocaleTimeString("en-US", {
+      timeZone: TIME_ZONE,
       hour: "numeric",
       minute: "2-digit",
     }),
@@ -37,7 +40,7 @@ export default function BookingForm() {
   const [projectType, setProjectType] = useState(PROJECT_TYPES[0].id);
   const [description, setDescription] = useState("");
   const [address, setAddress] = useState("");
-  const [budget, setBudget] = useState(BUDGET_RANGES[0]);
+  const [budget, setBudget] = useState("");
 
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
@@ -131,7 +134,7 @@ export default function BookingForm() {
             TELL US ABOUT THE PROJECT
           </h1>
           <p className="mt-2 text-black/70">
-            This helps us block the right amount of time on the calendar.
+            This helps us plan the right amount of time for your visit.
           </p>
 
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -174,27 +177,23 @@ export default function BookingForm() {
           </label>
 
           <label className="mt-4 block">
-            <span className={labelClass}>Approximate budget (optional)</span>
-            <select
+            <span className={labelClass}>Approximate budget</span>
+            <input
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
               className={fieldClass}
-            >
-              {BUDGET_RANGES.map((range) => (
-                <option key={range} value={range}>
-                  {range}
-                </option>
-              ))}
-            </select>
+              placeholder="Enter any amount"
+              required
+            />
           </label>
 
           <button
             type="button"
-            disabled={!description || !address}
+            disabled={!description || !address || !budget.trim()}
             onClick={() => setStep("time")}
             className={`${primaryButtonClass} mt-8 w-full`}
           >
-            Continue to Available Times
+            Continue to Pick a Time
           </button>
         </div>
       )}
@@ -206,13 +205,12 @@ export default function BookingForm() {
           </p>
           <h1 className="mt-2 font-display text-4xl tracking-wide text-black">PICK A TIME</h1>
           <p className="mt-2 text-black/70">
-            Pulled from CMM&apos;s real availability, for a{" "}
-            {selectedType.durationMinutes}-minute {selectedType.label.toLowerCase()}{" "}
-            consultation.
+            Request a time for your {selectedType.durationMinutes}-minute{" "}
+            {selectedType.label.toLowerCase()} consultation, and we&apos;ll confirm.
           </p>
 
           {slotsLoading && (
-            <p className="mt-8 text-black/60">Loading available times…</p>
+            <p className="mt-8 text-black/60">Loading times…</p>
           )}
 
           {!slotsLoading && (
@@ -318,8 +316,7 @@ export default function BookingForm() {
           <p className="mx-auto mt-4 max-w-md text-black/75">
             Thanks, {name.split(" ")[0] || "there"}. CMM will confirm your{" "}
             {formatSlot(selectedSlot.start).day.toLowerCase()} at{" "}
-            {formatSlot(selectedSlot.start).time} consultation shortly.{" "}
-            You&apos;ll get an email once it&apos;s on the calendar.
+            {formatSlot(selectedSlot.start).time} consultation shortly.
           </p>
         </div>
       )}

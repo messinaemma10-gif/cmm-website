@@ -1,15 +1,32 @@
 import Link from "next/link";
+import { SERVICE_PAGES } from "@/lib/servicePages";
+import { CONTACT_EMAIL, PHONE_DISPLAY, PHONE_E164 } from "@/lib/site";
 
 export default function SiteFooter() {
   return (
     <footer id="service-area" className="border-t-2 border-black bg-black text-white">
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="font-display text-2xl tracking-wide text-white">CMM CONTRACTING SOLUTIONS</p>
           <p className="mt-3 max-w-xs text-sm text-white/70">
             Built on construction and hospitality. Two trades, one standard,
             based in Hudson, Ohio.
           </p>
+        </div>
+
+        <div>
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-oak">
+            Services
+          </p>
+          <ul className="mt-3 space-y-2 text-sm text-white/70">
+            {SERVICE_PAGES.map((page) => (
+              <li key={page.slug}>
+                <Link href={`/services/${page.slug}`} className="transition hover:text-oak">
+                  {page.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div>
@@ -32,13 +49,18 @@ export default function SiteFooter() {
               </Link>
             </li>
             <li>
-              <a href="tel:+12165700919" className="transition hover:text-oak">
-                (216) 570-0919
+              <a href={`tel:${PHONE_E164}`} className="transition hover:text-oak">
+                Call {PHONE_DISPLAY}
               </a>
             </li>
             <li>
-              <a href="mailto:cmamula@icloud.com" className="transition hover:text-oak">
-                cmamula@icloud.com
+              <a href={`sms:${PHONE_E164}`} className="transition hover:text-oak">
+                Send a text
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="[overflow-wrap:anywhere] transition hover:text-oak">
+                {CONTACT_EMAIL}
               </a>
             </li>
           </ul>

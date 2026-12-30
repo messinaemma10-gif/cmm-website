@@ -33,12 +33,3 @@ export const PROJECT_TYPES: ProjectType[] = [
     durationMinutes: 60,
   },
 ];
-
-export const BUDGET_RANGES = [
-  "Under $10k",
-  "$10k to $25k",
-  "$25k to $75k",
-  "$75k to $150k",
-  "$150k+",
-  "Not sure yet",
-];
