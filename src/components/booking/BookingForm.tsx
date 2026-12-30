@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PROJECT_TYPES } from "@/lib/projectTypes";
-import { TIME_ZONE } from "@/lib/site";
-import type { AvailableSlot } from "@/app/api/availability/route";
+import { PHONE_DISPLAY, PHONE_E164, TIME_ZONE } from "@/lib/site";
+import type { AvailableSlot } from "@/lib/schedule";
 
 type Step = "project" | "time" | "contact" | "done";
 
@@ -63,6 +63,7 @@ export default function BookingForm() {
     fetch(`/api/availability?duration=${selectedType.durationMinutes}`)
       .then((res) => res.json())
       .then((data) => setSlots(data.slots ?? []))
+      .catch(() => setSlots([]))
       .finally(() => setSlotsLoading(false));
   }, [step, selectedType.durationMinutes]);
 
@@ -142,7 +143,10 @@ export default function BookingForm() {
               <button
                 key={type.id}
                 type="button"
-                onClick={() => setProjectType(type.id)}
+                onClick={() => {
+                  setProjectType(type.id);
+                  setSelectedSlot(null);
+                }}
                 className={`border-2 p-4 text-left transition ${
                   projectType === type.id
                     ? "border-wine bg-wine/10"
@@ -211,6 +215,16 @@ export default function BookingForm() {
 
           {slotsLoading && (
             <p className="mt-8 text-black/60">Loading times…</p>
+          )}
+
+          {!slotsLoading && slots.length === 0 && (
+            <p className="mt-8 text-black/75">
+              We can&apos;t show open times right now. Please call or text{" "}
+              <a href={`tel:${PHONE_E164}`} className="font-semibold text-wine underline">
+                {PHONE_DISPLAY}
+              </a>{" "}
+              and we&apos;ll get you scheduled.
+            </p>
           )}
 
           {!slotsLoading && (

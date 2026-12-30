@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
+import { addTentativeEvent, calendarConnected, removeBusySlots } from "@/lib/googleCalendar";
 import { PROJECT_TYPES } from "@/lib/projectTypes";
+import { getBusinessSlots } from "@/lib/schedule";
 import { CONTACT_EMAIL, PHONE_DISPLAY, TIME_ZONE } from "@/lib/site";
 
 export type BookingRequest = {
@@ -44,8 +46,7 @@ function formatSlot(iso: string) {
 }
 
 // TODO: persist requests to a database (e.g. Supabase) so they become
-// durable lead-gen data, not just an email. TODO: create a Google Calendar
-// event on Conner's calendar via the Calendar API once he connects it.
+// durable lead-gen data, not just an email and a calendar hold.
 export async function POST(request: NextRequest) {
   const body = (await request.json()) as Partial<BookingRequest>;
 
@@ -69,9 +70,52 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const projectLabel =
-    PROJECT_TYPES.find((p) => p.id === body.projectType)?.label ??
-    body.projectType;
+  const projectType = PROJECT_TYPES.find((p) => p.id === body.projectType);
+  if (!projectType) {
+    return NextResponse.json({ error: "Please choose a project type." }, { status: 400 });
+  }
+  const projectLabel = projectType.label;
+
+  const slot = getBusinessSlots(projectType.durationMinutes).find(
+    (s) => s.start === body.slotStart
+  );
+  const slotTaken = NextResponse.json(
+    { error: "That time is no longer open. Please go back and pick another." },
+    { status: 409 }
+  );
+  if (!slot) return slotTaken;
+
+  const details = [
+    `Name: ${body.name}`,
+    `Email: ${body.email}`,
+    `Phone: ${body.phone}`,
+    `Project type: ${projectLabel}`,
+    `Description: ${body.description}`,
+    `Address: ${body.address}`,
+    `Budget: ${body.budget}`,
+    `Requested time: ${formatSlot(slot.start)}`,
+  ].join("\n");
+
+  // Hold the time on the calendar. If Google is down, the request still goes
+  // out by email with a note that the calendar wasn't updated.
+  let calendarNote = "";
+  let onCalendar = false;
+  if (calendarConnected()) {
+    try {
+      if ((await removeBusySlots([slot])).length === 0) return slotTaken;
+      await addTentativeEvent({
+        summary: `TENTATIVE: ${projectLabel} consultation, ${body.name}`,
+        description: details,
+        location: body.address!,
+        slot,
+      });
+      onCalendar = true;
+      calendarNote = "This time is held on your calendar as tentative.";
+    } catch (error) {
+      console.error("Could not add the booking to the calendar:", error);
+      calendarNote = "Heads up: this could NOT be added to your calendar. Please add it yourself.";
+    }
+  }
 
   // Strip invisible/zero-width characters that can sneak in when an API key
   // is copy-pasted through a browser or chat UI (e.g. U+200B zero-width space).
@@ -96,30 +140,24 @@ export async function POST(request: NextRequest) {
         text: [
           `New booking request from the website:`,
           ``,
-          `Name: ${body.name}`,
-          `Email: ${body.email}`,
-          `Phone: ${body.phone}`,
-          `Project type: ${projectLabel}`,
-          `Description: ${body.description}`,
-          `Address: ${body.address}`,
-          `Budget: ${body.budget}`,
-          `Requested time: ${formatSlot(body.slotStart!)}`,
+          details,
+          ...(calendarNote ? [``, calendarNote] : []),
         ].join("\n"),
       });
       if (error) {
         console.error("Resend rejected the booking notification:", error);
-        return notSent();
+        if (!onCalendar) return notSent();
       }
     } catch (error) {
       console.error("Failed to send booking notification email:", error);
-      return notSent();
+      if (!onCalendar) return notSent();
     }
   } else {
     console.warn(
       "RESEND_API_KEY not set — skipping email, logging booking instead:",
       body
     );
-    if (process.env.NODE_ENV === "production") return notSent();
+    if (process.env.NODE_ENV === "production" && !onCalendar) return notSent();
   }
 
   return NextResponse.json({ ok: true, status: "pending" });
